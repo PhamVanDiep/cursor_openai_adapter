@@ -1,21 +1,17 @@
-import { History as HistoryIcon, KeyRound, LayoutDashboard, LogOut, RefreshCw, Ticket } from "lucide-react"
+import { RefreshCw } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { AccountDialog, Accounts } from "./components/accounts"
 import { useAction } from "./components/actions"
 import { ClientDialog, Clients } from "./components/clients"
-import { Brand, Login } from "./components/login"
+import { Login } from "./components/login"
 import { History, Overview } from "./components/overview"
+import { pages, Sidebar } from "./components/sidebar"
 import { Button } from "./components/ui/button"
 import { ErrorMessage } from "./components/ui/fields"
 import { api, ApiError, type DashboardData } from "./lib/api"
 import { cn } from "./lib/utils"
 
-const pages = [
-  { id: "overview", title: "Tổng quan", icon: LayoutDashboard, details: "Hoạt động của adapter trong 24 giờ qua." },
-  { id: "accounts", title: "Tài khoản Cursor", icon: KeyRound, details: "Quản lý khóa Cursor và model khả dụng theo tài khoản." },
-  { id: "clients", title: "Agent client", icon: Ticket, details: "Cấp khóa API và cấu hình tài khoản cho từng agent client." },
-  { id: "history", title: "Lịch sử", icon: HistoryIcon, details: "100 thao tác quản trị gần nhất." },
-] as const
+const menuPreference = "cursor-adapter-menu-collapsed"
 
 function currentPage() {
   return pages.find((page) => page.id === window.location.hash.slice(1)) ?? pages[0]
@@ -23,11 +19,16 @@ function currentPage() {
 
 function Console({ onLogout }: { onLogout: () => void }) {
   const [page, setPage] = useState(currentPage)
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(menuPreference) === "true")
   const [data, setData] = useState<DashboardData>()
   const [error, setError] = useState("")
   const [refreshing, setRefreshing] = useState(false)
   const loadId = useRef(0)
   const logout = useAction()
+
+  useEffect(() => {
+    localStorage.setItem(menuPreference, String(collapsed))
+  }, [collapsed])
 
   const reload = useCallback(() => {
     const id = ++loadId.current
@@ -58,46 +59,24 @@ function Console({ onLogout }: { onLogout: () => void }) {
   }, [reload])
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[224px_minmax(0,1fr)]">
-      <div className="border-b border-border bg-card md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:border-r md:border-b-0">
-        <header className="flex min-h-16 items-center justify-between gap-2 px-4 md:min-h-19 md:px-5">
-          <Brand />
-          <Button
-            type="button" variant="ghost" className="md:hidden" aria-label="Đăng xuất"
-            disabled={logout.busy} onClick={() => void logout.run(async () => { await api("/session", "DELETE"); onLogout() })}
-          ><LogOut /></Button>
-        </header>
-        <nav aria-label="Quản trị" className="flex flex-wrap gap-1 px-3 pb-3 md:grid md:gap-1 md:px-3">
-          {pages.map(({ id, title, icon: Icon }) => (
-            <a
-              key={id} href={"#" + id} aria-current={page.id === id ? "page" : undefined}
-              className={cn(
-                "flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium",
-                page.id === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
-            ><Icon aria-hidden="true" className="size-4 shrink-0" /> {title}</a>
-          ))}
-        </nav>
-        <footer className="mt-auto hidden border-t border-border p-3 md:block">
-          <Button
-            variant="ghost" className="w-full justify-start"
-            disabled={logout.busy} onClick={() => void logout.run(async () => { await api("/session", "DELETE"); onLogout() })}
-          ><LogOut /> Đăng xuất</Button>
-        </footer>
-      </div>
-      <main className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-8">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-border pb-5">
+    <div className={cn("min-h-dvh md:grid", collapsed ? "md:grid-cols-[56px_minmax(0,1fr)]" : "md:grid-cols-[188px_minmax(0,1fr)]")}>
+      <Sidebar
+        activePage={page.id} collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)}
+        loggingOut={logout.busy} onLogout={() => void logout.run(async () => { await api("/session", "DELETE"); onLogout() })}
+      />
+      <main className="mx-auto w-full max-w-6xl p-3 sm:p-4 lg:p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
           <div>
-            <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">{page.title}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{page.details}</p>
+            <h1 className="text-xl leading-tight font-semibold tracking-tight sm:text-2xl">{page.title}</h1>
+            <p className="mt-0.5 text-sm text-muted-foreground">{page.details}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Button variant="outline" onClick={reload} disabled={refreshing}><RefreshCw /> Làm mới</Button>
             {data && page.id === "accounts" && <AccountDialog reload={reload} />}
             {data && page.id === "clients" && <ClientDialog accounts={data.accounts} reload={reload} />}
           </div>
         </div>
-        <div className="mb-4 empty:hidden"><ErrorMessage message={error || logout.error} /></div>
+        <div className="mb-2 empty:hidden"><ErrorMessage message={error || logout.error} /></div>
         {!data && refreshing && <p role="status" className="text-sm text-muted-foreground">Đang tải dữ liệu…</p>}
         {data && page.id === "overview" && <Overview stats={data.overview} />}
         {data && page.id === "accounts" && <Accounts accounts={data.accounts} reload={reload} />}

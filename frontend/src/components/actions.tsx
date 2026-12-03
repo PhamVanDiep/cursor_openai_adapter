@@ -35,10 +35,10 @@ export function ActionForm({
     void run(() => action(body))
   }
   return (
-    <form onSubmit={onSubmit} className="grid gap-4">
-      <fieldset disabled={busy} className="grid min-w-0 gap-4">{children}</fieldset>
+    <form onSubmit={onSubmit} className="grid gap-3">
+      {children && <fieldset disabled={busy} className="grid min-w-0 gap-3">{children}</fieldset>}
       <ErrorMessage message={error} />
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-1.5">
         <Button type="button" variant="outline" onClick={onClose}>Hủy</Button>
         <Button type="submit" disabled={busy}>{busy ? "Đang xử lý…" : submit}</Button>
       </div>

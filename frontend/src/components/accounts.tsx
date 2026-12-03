@@ -41,7 +41,7 @@ export function AccountDialog({
         <Field label="Giới hạn đồng thời">
           <Input name="limit" type="number" required min={1} max={1000} defaultValue={account?.max_parallel ?? 2} />
         </Field>
-        <label className="flex min-h-11 items-center gap-3 text-sm">
+        <label className="flex min-h-7 items-center gap-2 text-sm pointer-coarse:min-h-11">
           <input name="enabled" type="checkbox" defaultChecked={account?.enabled ?? true} className="size-4 accent-primary" />
           Bật tài khoản
         </label>
@@ -54,36 +54,46 @@ function AccountRow({ account, reload }: { account: Account; reload: () => void 
   const { busy, error, run } = useAction()
   const [checked, setChecked] = useState(false)
   const status = account.check_status === "ok" ? "Đã xác minh" : account.check_status === "error" ? "Lỗi xác minh" : "Chưa kiểm tra"
+  const tone = account.check_status === "ok" ? "success" : account.check_status === "error" ? "danger" : "warning"
   return (
-    <article className="grid gap-3 p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <div className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-background">
-            <KeyRound className="size-4" />
+    <article className="grid min-w-0 gap-2 p-2.5 sm:p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 items-start gap-2">
+          <div className="grid size-8 shrink-0 place-items-center rounded-md border border-border bg-background">
+            <KeyRound className="size-3.5" />
           </div>
-          <div>
-            <h3 className="font-medium break-all">{account.name}</h3>
-            <p className="mt-1 text-xs text-muted-foreground">{status} · {formatDate(account.checked_at)}</p>
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold break-all">{account.name}</h3>
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+              <Badge tone={account.enabled ? "success" : "neutral"}>{account.enabled ? "Đang bật" : "Đã tắt"}</Badge>
+              <Badge tone={tone}>{status}</Badge>
+              {account.checked_at && <span>{formatDate(account.checked_at)}</span>}
+            </div>
           </div>
         </div>
-        <Badge>{account.enabled ? "Đang bật" : "Đã tắt"}</Badge>
+        <div className="flex flex-wrap items-center gap-1">
+          <AccountDialog account={account} reload={reload} />
+          <Button
+            variant="ghost" disabled={busy}
+            onClick={() => void run(async () => {
+              setChecked(false)
+              try { await api("/accounts/" + account.id + "/check", "POST"); setChecked(true) }
+              finally { reload() }
+            })}
+          >
+            <RefreshCw /> {busy ? "Đang kiểm tra…" : "Kiểm tra khóa"}
+          </Button>
+          {checked && <span role="status" className="inline-flex items-center gap-1 text-xs text-emerald-800"><CircleCheck className="size-3.5" /> Đã kiểm tra</span>}
+        </div>
       </div>
-      <p className="text-sm break-words text-muted-foreground">
-        {account.max_parallel} đồng thời · {account.models.length ? account.models.join(", ") : "Chưa có danh sách model"}
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <AccountDialog account={account} reload={reload} />
-        <Button
-          variant="ghost" disabled={busy}
-          onClick={() => void run(async () => {
-            setChecked(false)
-            try { await api("/accounts/" + account.id + "/check", "POST"); setChecked(true) }
-            finally { reload() }
-          })}
-        >
-          <RefreshCw /> {busy ? "Đang kiểm tra…" : "Kiểm tra khóa"}
-        </Button>
-        {checked && <span role="status" className="inline-flex items-center gap-1 text-xs"><CircleCheck className="size-4" /> Đã kiểm tra</span>}
+      <div className="flex min-w-0 flex-wrap gap-x-2 text-xs text-muted-foreground">
+        <span>{account.max_parallel} đồng thời</span>
+        {account.models.length ? (
+          <details className="min-w-0 max-w-full">
+            <summary className="font-medium">{account.models.length} model</summary>
+            <p className="mt-1 max-h-32 overflow-auto break-all">{account.models.join(", ")}</p>
+          </details>
+        ) : <span>Chưa có danh sách model</span>}
       </div>
       <ErrorMessage message={error} />
     </article>

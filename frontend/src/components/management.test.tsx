@@ -60,12 +60,38 @@ describe("management forms", () => {
     const dialog = within(screen.getByRole("dialog"))
     await user.type(dialog.getByLabelText("Tên client"), "Agent")
     await user.click(dialog.getByLabelText("alpha"))
+    await user.type(dialog.getByRole("searchbox"), "alpha")
     await user.selectOptions(dialog.getByLabelText("Tài khoản Cursor"), "2")
+    expect(dialog.getByRole("searchbox")).toHaveValue("")
     expect(dialog.queryByLabelText("alpha")).not.toBeInTheDocument()
     await user.click(dialog.getByLabelText("omega"))
     await user.click(dialog.getByRole("button", { name: "Lưu client" }))
     expect(send).toHaveBeenCalledWith("/admin/api/clients", expect.objectContaining({
       body: JSON.stringify({ name: "Agent", account_id: 2, max_parallel: 1, models: ["omega"] }),
+    }))
+  })
+
+  it("filters model names case-insensitively and retains hidden selections", async () => {
+    const send = vi.fn().mockResolvedValue(response({ id: 1 }))
+    vi.stubGlobal("fetch", send)
+    const user = userEvent.setup()
+    render(<ClientDialog accounts={[account(1, "Dev", ["composer-2", "grok-4", "grok-mini"])]} reload={vi.fn()} />)
+    await user.click(screen.getByRole("button", { name: "Thêm client" }))
+    const dialog = within(screen.getByRole("dialog"))
+    await user.type(dialog.getByLabelText("Tên client"), "Agent")
+    await user.click(dialog.getByRole("checkbox", { name: "composer-2" }))
+    const search = dialog.getByRole("searchbox", { name: "Tìm model theo tên" })
+    await user.type(search, " GROK ")
+    expect(dialog.queryByRole("checkbox", { name: "composer-2" })).not.toBeInTheDocument()
+    expect(dialog.getByRole("checkbox", { name: "grok-mini" })).toBeVisible()
+    await user.click(dialog.getByRole("checkbox", { name: "grok-4" }))
+    await user.clear(search)
+    expect(dialog.getByRole("checkbox", { name: "composer-2" })).toBeChecked()
+    await user.type(search, "inexistent")
+    expect(dialog.getByText("Không có model phù hợp.")).toBeVisible()
+    await user.click(dialog.getByRole("button", { name: "Lưu client" }))
+    expect(send).toHaveBeenCalledWith("/admin/api/clients", expect.objectContaining({
+      body: JSON.stringify({ name: "Agent", account_id: 1, max_parallel: 1, models: ["composer-2", "grok-4"] }),
     }))
   })
 })

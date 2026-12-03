@@ -2,10 +2,13 @@ import { Copy, Plus, Ticket } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { api, formatDate, keyStatus, type Account, type Client, type ClientKey } from "@/lib/api"
 import { ActionForm } from "./actions"
+import { ModelPicker } from "./model-picker"
 import { Button } from "./ui/button"
 import { Card, Empty } from "./ui/card"
 import { Dialog } from "./ui/dialog"
 import { Badge, Field, Input, Select } from "./ui/fields"
+
+const keyTones = { "Có hiệu lực": "success", "Hết hạn": "warning", "Đã thu hồi": "danger" } as const
 
 export function ClientDialog({
   client, accounts, reload, trigger,
@@ -53,21 +56,7 @@ function ClientForm({
       <Field label="Giới hạn đồng thời">
         <Input name="limit" type="number" required min={1} max={1000} defaultValue={client?.max_parallel ?? 1} />
       </Field>
-      <fieldset className="min-w-0">
-        <legend className="text-sm font-medium">Model được phép</legend>
-        <p className="mt-1 text-xs text-muted-foreground">Chọn model cụ thể hoặc để trống để dùng toàn bộ model của tài khoản.</p>
-        {models.length > 0 && <div className="mt-2 max-h-44 overflow-auto rounded-md border border-border px-2">
-          {[...new Set([...models, ...selected])].map((model) => (
-            <label key={model} className="flex min-h-11 items-center gap-2 text-sm break-all">
-              <input
-                type="checkbox" checked={selected.includes(model)} className="size-4 shrink-0 accent-primary"
-                onChange={(event) => setSelected(event.target.checked ? [...selected, model] : selected.filter((item) => item !== model))}
-              />
-              {model}
-            </label>
-          ))}
-        </div>}
-      </fieldset>
+      <ModelPicker key={accountId} models={models} selected={selected} onChange={setSelected} />
     </ActionForm>
   )
 }
@@ -87,9 +76,9 @@ function IssueKeyDialog({ client, reload }: { client: Client; reload: () => void
       trigger={<Button variant="outline"><Plus /> Cấp khóa</Button>}
     >
       {secret ? (
-        <div className="grid gap-4">
+        <div className="grid gap-3">
           <Field label="Khóa client"><Input readOnly value={secret} className="font-mono" onFocus={(event) => event.target.select()} /></Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-1.5">
             {navigator.clipboard && <Button variant="outline" onClick={async () => {
               try { await navigator.clipboard.writeText(secret); setCopied(true) }
               catch { setCopied(false) }
@@ -143,40 +132,43 @@ export function Clients({
 }: { clients: Client[]; accounts: Account[]; reload: () => void }) {
   if (!clients.length) return <Card><Empty>Chưa có agent client. Tạo client để cấp khóa gọi API.</Empty></Card>
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-2">
       {clients.map((client) => (
         <Card key={client.id}>
-          <article className="grid gap-3 p-4 sm:p-5">
-            <div className="flex flex-wrap justify-between gap-3">
-              <div className="flex gap-3">
-                <div className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-background">
-                  <Ticket className="size-4" />
+          <article className="grid min-w-0 gap-2 p-2.5 sm:p-3">
+            <div className="flex flex-wrap justify-between gap-2">
+              <div className="flex min-w-0 gap-2">
+                <div className="grid size-8 shrink-0 place-items-center rounded-md border border-border bg-background">
+                  <Ticket className="size-3.5" />
                 </div>
                 <div>
-                  <h3 className="font-medium break-all">{client.name}</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <h3 className="text-sm font-semibold break-all">{client.name}</h3>
+                  <p className="text-xs text-muted-foreground">
                     {accounts.find((account) => account.id === client.account_id)?.name} · {client.max_parallel} đồng thời
                   </p>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1">
                 <ClientDialog client={client} accounts={accounts} reload={reload} trigger={<Button variant="ghost">Chỉnh sửa</Button>} />
                 <IssueKeyDialog client={client} reload={reload} />
               </div>
             </div>
-            <p className="text-sm break-words text-muted-foreground">
-              {client.models.join(", ") || "Toàn bộ model của tài khoản"} · Lần gọi gần nhất {formatDate(client.last_used)}
-            </p>
+            <div className="flex min-w-0 flex-wrap gap-x-2 text-xs text-muted-foreground">
+              <span className="max-w-full truncate" title={client.models.join(", ")}>
+                {client.models.join(", ") || "Toàn bộ model của tài khoản"}
+              </span>
+              <span>Lần gọi gần nhất {formatDate(client.last_used)}</span>
+            </div>
             {!!client.keys.length && (
               <details className="rounded-md border border-border">
-                <summary className="px-3 py-3 text-sm font-medium">Khóa API ({client.keys.length})</summary>
+                <summary className="px-2 py-1.5 text-xs font-medium pointer-coarse:min-h-11">Khóa API ({client.keys.length})</summary>
                 <ul className="divide-y divide-border border-t border-border">
                   {client.keys.map((item) => {
                     const status = keyStatus(item)
-                    return <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1">
-                      <div className="flex flex-wrap items-center gap-2 py-1.5">
+                    return <li key={item.id} className="flex flex-wrap items-center justify-between gap-1.5 px-2 py-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5 py-1">
                         <code className="text-xs">{item.prefix}…</code>
-                        <Badge>{status}</Badge>
+                        <Badge tone={keyTones[status]}>{status}</Badge>
                         <span className="text-xs text-muted-foreground">{item.expires_at ? "Hạn " + formatDate(item.expires_at) : "Không đặt hạn"}</span>
                       </div>
                       {status === "Có hiệu lực" && <RevokeKeyDialog item={item} client={client} reload={reload} />}
