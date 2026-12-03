@@ -1,12 +1,14 @@
 [project]
 name = "cursor-openai-adapter"
-version = "0.1.0"
-description = "A local OpenAI-compatible text adapter for Grok Build"
+version = "0.2.0"
+description = "An OpenAI-compatible Cursor adapter with a management console"
 requires-python = ">=3.12"
 dependencies = [
+    "cryptography>=51.0.0",
     "cursor-sdk==1.5.3",
     "fastapi>=0.115,<1",
     "jsonschema>=4.23,<5",
+    "keyring>=25.7.0 ; sys_platform == 'win32'",
     "pydantic>=2.10,<3",
     "referencing>=0.35,<1",
     "uvicorn>=0.34,<1",

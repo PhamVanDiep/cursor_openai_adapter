@@ -42,8 +42,9 @@ class FakeBackend:
 
 
 def make_client(backend: FakeBackend, *, adapter_key: str | None = None, **kwargs) -> TestClient:
-    settings = Settings(cursor_key="Dev_Only_Cursor_Key", adapter_key=adapter_key, **kwargs)
-    return TestClient(create_app(settings, backend), base_url="http://127.0.0.1")
+    settings = Settings(cursor_key="Dev_Only_Cursor_Key", adapter_key=adapter_key or "test-client-key", **kwargs)
+    headers = {} if adapter_key else {"Authorization": "Bearer test-client-key"}
+    return TestClient(create_app(settings, backend), base_url="http://127.0.0.1", headers=headers)
 
 
 MESSAGES = [{"role": "user", "content": "Chào bằng tiếng Việt"}]
@@ -73,7 +74,7 @@ def test_openai_client_models_and_completion():
 
 def test_openai_client_streaming_and_usage():
     with make_client(FakeBackend()) as transport:
-        sdk = OpenAI(base_url="http://127.0.0.1/v1", api_key="local", http_client=transport, max_retries=0)
+        sdk = OpenAI(base_url="http://127.0.0.1/v1", api_key="test-client-key", http_client=transport, max_retries=0)
         frames = list(
             sdk.chat.completions.create(
                 model="composer-2.5",

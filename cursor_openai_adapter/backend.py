@@ -70,6 +70,9 @@ class CursorBackend:
         self._key = key
         self._workspace = workspace
 
+    def with_key(self, key: str) -> CursorBackend:
+        return CursorBackend(self._client, key, self._workspace)
+
     @classmethod
     @asynccontextmanager
     async def start(cls, key: str, timeout: float) -> AsyncIterator[CursorBackend]:

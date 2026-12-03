@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --color-background: #fafafa;
+  --color-foreground: #171717;
+  --color-card: #ffffff;
+  --color-primary: #171717;
+  --color-primary-foreground: #fafafa;
+  --color-muted: #f1f1f1;
+  --color-muted-foreground: #5e5e5e;
+  --color-border: #e2e2e2;
+  --color-input: #c0c0c0;
+  --color-ring: #424242;
+}
+
+@layer base {
+  body { @apply min-h-dvh bg-background font-sans text-foreground antialiased; }
+  button:not(:disabled), select:not(:disabled), summary { cursor: pointer; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-ring; }
+}
