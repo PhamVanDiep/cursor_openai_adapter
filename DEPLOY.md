@@ -23,6 +23,8 @@ docker run -d --name cursor-openai-adapter \
 
 Mở `http://127.0.0.1:8787/admin`, thêm tài khoản Cursor, tạo agent client và cấp khóa riêng.
 
+Để nâng giới hạn toàn adapter lên 100 yêu cầu đồng thời, thêm `ADAPTER_CONCURRENCY=100` vào tệp truyền qua `--env-file` rồi tạo lại container. Nếu truyền `--concurrency` sau tên image, giá trị đó được ưu tiên. Giới hạn của từng tài khoản Cursor và agent client được thiết lập trong dashboard.
+
 ## Chạy Kubernetes
 
 Dùng namespace hiện có của agent. Tạo Secret từ các tệp bí mật trên máy quản trị.

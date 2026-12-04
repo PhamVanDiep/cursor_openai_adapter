@@ -60,7 +60,12 @@ def main() -> None:
     parser.add_argument("--host", default=os.getenv("ADAPTER_HOST", "127.0.0.1"))
     parser.add_argument("--port", type=int, default=os.getenv("ADAPTER_PORT", "8787"))
     parser.add_argument("--timeout", type=float, default=180, help="Maximum seconds per Cursor request.")
-    parser.add_argument("--concurrency", type=int, default=2, help="Maximum parallel Cursor runs.")
+    parser.add_argument(
+        "--concurrency",
+        type=int,
+        default=os.getenv("ADAPTER_CONCURRENCY", "2"),
+        help="Maximum parallel Cursor runs (default: ADAPTER_CONCURRENCY or 2).",
+    )
     parser.add_argument("--prompt-key", action="store_true", help="Read CURSOR_API_KEY from a hidden prompt.")
     parser.add_argument(
         "--prompt-admin", action="store_true", help="Read the admin password from a hidden prompt."

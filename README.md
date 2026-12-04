@@ -17,6 +17,8 @@ Nhập mật khẩu quản trị ít nhất 16 ký tự rồi mở `http://127.0
 
 Khi chuyển từ bản cũ, truyền `CURSOR_API_KEY` và `ADAPTER_API_KEY` để nhập tài khoản và client mặc định một lần. Có thể dùng `--prompt-key` để nhập khóa Cursor qua dấu nhắc ẩn. `CURSOR_MODELS` cung cấp danh sách model phân cách bằng dấu phẩy cho cấu hình cũ. `--port`, `--timeout` và `--concurrency` điều chỉnh runtime.
 
+Đặt `$env:ADAPTER_CONCURRENCY = '100'` trước khi chạy để cho phép tối đa 100 yêu cầu đồng thời trên toàn adapter. Tham số `--concurrency` được ưu tiên hơn biến môi trường. Giới hạn mặc định là 2.
+
 ## Gọi API
 
 | Thiết lập | Giá trị |
