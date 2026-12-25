@@ -1,0 +1,58 @@
+# ICT PLATFORM - cursor-openai-adapter (OpenAI-compatible Cursor adapter + management console, one image).
+# Follows the pmis2 template: pool AgentPool, variable group k8s-ci-variable (REGISTRY, ENV, TAG).
+# The image name is fixed to cursor-openai-adapter because the GitHub repository name (cursor_openai_adapter)
+# does not match the registry path that Flux watches (registry.evn.com.vn/dev/cursor-openai-adapter).
+# The Test stage builds the Dockerfile `test` target (ruff + pytest, console vitest); Build runs only after it.
+# Requires a GitHub service connection in Azure DevOps (or a mirror of this repository in Azure Repos).
+
+trigger:
+  branches:
+    include:
+    - main
+    - dev
+    - staging
+    - releases/*
+    exclude:
+    - releases/old*
+
+pool:
+  name: AgentPool
+
+variables:
+- group: k8s-ci-variable
+- name: IMAGE_NAME
+  value: cursor-openai-adapter
+- name: DOCKER_BUILDKIT
+  value: 1
+- name: PROXY_BUILD_ARGS
+  value: >-
+    --build-arg HTTP_PROXY --build-arg HTTPS_PROXY --build-arg NO_PROXY
+    --build-arg http_proxy --build-arg https_proxy --build-arg no_proxy
+
+stages:
+- stage: Test
+  jobs:
+  - job: Test
+    displayName: Unit test (docker build --target test)
+    timeoutInMinutes: 30
+    steps:
+    - task: CmdLine@2
+      displayName: docker build --target test
+      inputs:
+        script: 'docker build --target test $(PROXY_BUILD_ARGS) ./'
+
+- stage: Build
+  dependsOn: Test
+  condition: succeeded()
+  jobs:
+  - job: Image
+    steps:
+    - task: CmdLine@2
+      displayName: Build Image
+      inputs:
+        script: 'docker build $(PROXY_BUILD_ARGS) -t $(REGISTRY)/$(ENV)/$(IMAGE_NAME):$(TAG) ./'
+
+    - task: CmdLine@2
+      displayName: Push Image
+      inputs:
+        script: 'docker push $(REGISTRY)/$(ENV)/$(IMAGE_NAME):$(TAG)'
